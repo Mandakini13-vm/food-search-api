@@ -1,0 +1,206 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodFinder | Discover Food</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f7f8f5;color:#202820}
+header{background:#173c30;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold}
+.logo span{color:#a8df9b}
+header a{color:white;text-decoration:none;margin-left:20px}
+.hero{background:linear-gradient(120deg,#173c30,#326849);color:white;padding:65px 8%;text-align:center}
+.hero h1{font-size:42px;margin-bottom:14px}
+.hero p{color:#d8e9dc;margin-bottom:25px}
+.searchbox{max-width:720px;margin:auto;background:white;padding:9px;border-radius:12px;display:flex;gap:8px}
+.searchbox input{flex:1;border:0;padding:13px;font-size:16px;outline:none;min-width:0}
+button{background:#347a43;color:white;border:0;border-radius:8px;padding:13px 20px;cursor:pointer;font-weight:bold}
+button:hover{background:#245e32}
+main{max-width:1200px;margin:35px auto;padding:0 20px}
+.section-title{font-size:25px;margin-bottom:20px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:25px}
+input,select{padding:12px;border:1px solid #d9dfd8;border-radius:8px;background:white}
+.filters select,.filters input{min-width:150px}
+#vegetarian{min-width:auto}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:20px}
+.food-card{background:white;border:1px solid #e7eae5;border-radius:13px;padding:19px;box-shadow:0 3px 12px #00000008}
+.food-card .emoji{font-size:35px;margin-bottom:12px}
+.food-card h3{margin-bottom:8px}
+.food-card p{color:#68736a;font-size:14px;line-height:1.5;margin-bottom:9px}
+.price{font-size:19px;font-weight:bold;color:#28733c;margin:12px 0}
+.tag{display:inline-block;background:#edf5eb;color:#347a43;padding:5px 9px;border-radius:20px;font-size:12px}
+#message{margin:15px 0;color:#4c6250}
+.admin{margin-top:50px;background:white;border:1px solid #e5e9e3;padding:25px;border-radius:14px}
+.admin h2{margin-bottom:17px}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.form-grid input,.form-grid select{width:100%}
+.full{grid-column:1/-1}
+footer{text-align:center;background:#173c30;color:#d9e8dc;padding:25px;margin-top:50px}
+@media(max-width:600px){.hero h1{font-size:30px}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}header{padding:17px 5%}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">Food<span>Finder.</span></div>
+ <nav><a href="#explore">Explore</a><a href="#admin">Add Menu</a><a href="/docs" target="_blank">API Docs</a></nav>
+</header>
+
+<section class="hero">
+ <h1>Discover Your Next Favourite Meal</h1>
+ <p>Explore delicious dishes across our cloud kitchen network.</p>
+ <div class="searchbox">
+  <input id="query" placeholder="Search Paneer, Pizza, Biryani...">
+  <button onclick="searchFood()">Search</button>
+ </div>
+</section>
+
+<main>
+ <section id="explore">
+  <h2 class="section-title">Explore Our Menu</h2>
+  <div class="filters">
+   <select id="outlet"><option value="">All outlets</option></select>
+   <input id="category" placeholder="Category">
+   <input id="minPrice" type="number" min="0" placeholder="Min price (₹)">
+   <input id="maxPrice" type="number" min="0" placeholder="Max price (₹)">
+   <select id="sort">
+    <option value="id_asc">Default order</option>
+    <option value="price_asc">Price: Low to High</option>
+    <option value="price_desc">Price: High to Low</option>
+   </select>
+   <label><input id="vegetarian" type="checkbox"> Vegetarian</label>
+   <button onclick="searchFood()">Apply Filters</button>
+  </div>
+  <div id="message">Enter your API token to load menu items.</div>
+  <div class="results" id="results"></div>
+  <button id="more" onclick="loadMore()" style="display:none;margin:25px auto">Load More</button>
+ </section>
+
+ <section class="admin" id="admin">
+  <h2>Add a Menu Item</h2>
+  <p style="color:#68736a;margin-bottom:18px">Authenticated API access is required.</p>
+  <div class="form-grid">
+   <input id="newName" placeholder="Dish name">
+   <input id="newDescription" placeholder="Description">
+   <input id="newCategory" placeholder="Category">
+   <select id="newOutlet"><option value="">Select outlet</option></select>
+   <input id="newPrice" type="number" min="0" placeholder="Price in rupees">
+   <label><input id="newVeg" type="checkbox"> Vegetarian</label>
+   <button class="full" onclick="addItem()">Add Menu Item</button>
+  </div>
+  <div id="adminMessage"></div>
+ </section>
+</main>
+
+<footer>FoodFinder · Food & Beverage Search API · Powered by FastAPI</footer>
+
+<script>
+const API = "";
+let cursor = null;
+
+function token(){
+ return localStorage.getItem("food_token") || "demo-food-token";
+}
+function headers(){
+ return {"Authorization":"Bearer "+token(),"Content-Type":"application/json"};
+}
+async function loadOutlets(){
+ try{
+  const response=await fetch("/outlets",{headers:headers()});
+  if(!response.ok) throw new Error("Authentication failed. Check API token.");
+  const data=await response.json();
+  ["outlet","newOutlet"].forEach(id=>{
+   const el=document.getElementById(id);
+   data.outlets.forEach(o=>{
+    const option=document.createElement("option");
+    option.value=o.id;
+    option.textContent=o.name+" - "+o.city;
+    el.appendChild(option);
+   });
+  });
+  document.getElementById("message").textContent=
+   "Connected · "+data.count+" outlets available.";
+ }catch(e){
+  document.getElementById("message").textContent=e.message;
+ }
+}
+async function searchFood(next=false){
+ if(!next){cursor=null;document.getElementById("results").innerHTML="";}
+ const params=new URLSearchParams();
+ const q=document.getElementById("query").value.trim();
+ const outlet=document.getElementById("outlet").value;
+ const category=document.getElementById("category").value.trim();
+ const min=document.getElementById("minPrice").value;
+ const max=document.getElementById("maxPrice").value;
+ if(q)params.set("q",q);
+ if(outlet)params.set("outlet_id",outlet);
+ if(category)params.set("category",category);
+ if(min)params.set("min_price",Math.round(Number(min)*100));
+ if(max)params.set("max_price",Math.round(Number(max)*100));
+ if(document.getElementById("vegetarian").checked)params.set("vegetarian","true");
+ params.set("sort",document.getElementById("sort").value);
+ params.set("limit","20");
+ if(next && cursor)params.set("cursor",cursor);
+ try{
+  const response=await fetch("/search?"+params.toString(),{headers:headers()});
+  const data=await response.json();
+  if(!response.ok)throw new Error(JSON.stringify(data.error||data));
+  cursor=data.next_cursor;
+  document.getElementById("message").textContent=
+   data.count+" menu items found.";
+  data.results.forEach(item=>{
+   const card=document.createElement("div");
+   card.className="food-card";
+   const price=(item.price_paise/100).toLocaleString("en-IN",{style:"currency",currency:"INR"});
+   card.innerHTML=`
+    <div class="emoji">🍽️</div>
+    <h3></h3><p></p>
+    <span class="tag"></span>
+    <p class="outlet-name"></p>
+    <div class="price"></div>`;
+   card.querySelector("h3").textContent=item.name;
+   card.querySelector("p").textContent=item.description;
+   card.querySelector(".tag").textContent=item.is_vegetarian?"Vegetarian":"Regular";
+   card.querySelector(".outlet-name").textContent="📍 "+item.outlet_name;
+   card.querySelector(".price").textContent=price;
+   document.getElementById("results").appendChild(card);
+  });
+  document.getElementById("more").style.display=cursor?"block":"none";
+ }catch(e){
+  document.getElementById("message").textContent="Error: "+e.message;
+ }
+}
+function loadMore(){searchFood(true);}
+async function addItem(){
+ const msg=document.getElementById("adminMessage");
+ const outlet=document.getElementById("newOutlet").value;
+ if(!outlet){msg.textContent="Please select an outlet.";return;}
+ const body={
+  outlet_id:Number(outlet),
+  name:document.getElementById("newName").value.trim(),
+  description:document.getElementById("newDescription").value.trim(),
+  category:document.getElementById("newCategory").value.trim(),
+  price_paise:Math.round(Number(document.getElementById("newPrice").value)*100),
+  is_vegetarian:document.getElementById("newVeg").checked
+ };
+ try{
+  const key="foodfinder-"+crypto.randomUUID();
+  const response=await fetch("/menu-items",{
+   method:"POST",
+   headers:{...headers(),"Idempotency-Key":key},
+   body:JSON.stringify(body)
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(JSON.stringify(data.error||data));
+  msg.textContent="Success! Menu item ID: "+data.id;
+  searchFood();
+ }catch(e){msg.textContent="Error: "+e.message;}
+}
+document.getElementById("query").addEventListener("keydown",e=>{
+ if(e.key==="Enter")searchFood();
+});
+loadOutlets();
+</script>
+</body>
+</html>

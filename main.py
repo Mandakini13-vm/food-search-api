@@ -13,7 +13,7 @@ from fastapi import (
     Query
 )
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from app.database import get_connection, init_db
@@ -90,10 +90,7 @@ def decode_cursor(value):
 
 @app.get("/")
 def home():
-    return {
-        "message": "Food & Beverage Search API",
-        "docs": "/docs"
-    }
+    return FileResponse("static/index.html")
 
 
 @app.get("/health")
@@ -473,3 +470,4 @@ async def custom_http_error(request, exc):
         status_code=exc.status_code,
         content={"error": exc.detail}
     )
+
