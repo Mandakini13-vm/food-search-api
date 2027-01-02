@@ -182,7 +182,7 @@ def search_menu(
         if q:
             # Treat user input as plain words, not raw FTS5 syntax.
             # This prevents punctuation/quotes from causing MATCH syntax errors.
-            terms = re.findall(r"[\\w]+", q, flags=re.UNICODE)
+            terms = re.findall(r"[\w]+", q, flags=re.UNICODE)
             if not terms:
                 return {
                     "count": 0,
