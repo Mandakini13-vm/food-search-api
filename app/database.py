@@ -79,6 +79,57 @@ def init_db():
     END;
     """)
 
+    # Ensure a fresh Render instance has searchable demo data.
+    outlet_rows = [
+        ("Spice Route Kitchen", "Vadodara"),
+        ("Urban Tadka", "Ahmedabad"),
+        ("Fresh Bowl Co", "Surat"),
+        ("The Curry Hub", "Mumbai"),
+        ("Wok Express", "Pune"),
+        ("Dosa Junction", "Bengaluru"),
+        ("Punjab Grill House", "Delhi"),
+        ("Green Leaf Kitchen", "Indore"),
+        ("Rice & Spice", "Hyderabad"),
+        ("Coastal Bites", "Chennai"),
+        ("Royal Biryani", "Jaipur"),
+        ("Street Food Studio", "Nashik"),
+    ]
+    conn.executemany(
+        "INSERT OR IGNORE INTO outlets(name, city) VALUES (?, ?)",
+        outlet_rows
+    )
+
+    item_count = conn.execute(
+        "SELECT COUNT(*) FROM menu_items"
+    ).fetchone()[0]
+
+    if item_count == 0:
+        sample_items = [
+            (1, "Paneer Butter Masala", "Creamy tomato gravy with paneer", "Indian", 22000, 1),
+            (2, "Veg Biryani", "Fragrant rice with vegetables and spices", "Rice", 18000, 1),
+            (3, "Chicken Biryani", "Traditional chicken rice with spices", "Rice", 26000, 0),
+            (4, "Masala Dosa", "Crispy dosa with potato filling", "South Indian", 12000, 1),
+            (5, "Margherita Pizza", "Classic pizza with cheese and tomato", "Pizza", 25000, 1),
+            (6, "Veg Hakka Noodles", "Stir fried noodles with vegetables", "Chinese", 16000, 1),
+            (7, "Chicken Burger", "Grilled chicken burger with sauce", "Fast Food", 19000, 0),
+            (8, "Dal Makhani", "Slow cooked black lentils", "Indian", 17000, 1),
+            (9, "Farmhouse Pizza", "Pizza topped with fresh vegetables", "Pizza", 29000, 1),
+            (10, "Chole Bhature", "Spiced chickpeas with fried bread", "North Indian", 15000, 1),
+            (11, "Veg Fried Rice", "Rice tossed with vegetables", "Chinese", 14000, 1),
+            (12, "Chicken Tikka", "Grilled chicken with Indian spices", "Indian", 24000, 0),
+        ]
+        conn.executemany(
+            """
+            INSERT INTO menu_items
+            (outlet_id, name, description, category, price_paise, is_vegetarian)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            sample_items
+        )
+    else:
+        # Rebuild the external-content FTS index for existing databases.
+        conn.execute("INSERT INTO menu_search(menu_search) VALUES ('rebuild')")
+
     conn.commit()
     conn.close()
 
