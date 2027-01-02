@@ -85,9 +85,23 @@ def test_health(client):
     assert response.json()["status"] == "healthy"
 
 
-def test_authentication_required():
+def test_public_outlets_without_authentication():
     with TestClient(main.app) as test_client:
         response = test_client.get("/outlets")
+        assert response.status_code == 200
+        assert response.json()["count"] == 2
+
+
+def test_public_search_without_authentication():
+    with TestClient(main.app) as test_client:
+        response = test_client.get("/search?q=Paneer")
+        assert response.status_code == 200
+        assert response.json()["count"] == 3
+
+
+def test_admin_endpoint_still_requires_authentication():
+    with TestClient(main.app) as test_client:
+        response = test_client.get("/admin/query-plan")
         assert response.status_code in (401, 403)
 
 
