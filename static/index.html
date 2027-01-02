@@ -72,7 +72,7 @@ footer{text-align:center;background:#173c30;color:#d9e8dc;padding:25px;margin-to
    <label><input id="vegetarian" type="checkbox"> Vegetarian</label>
    <button onclick="searchFood()">Apply Filters</button>
   </div>
-  <div id="message">Enter your API token to load menu items.</div>
+  <div id="message">Loading menu and outlets...</div>
   <div class="results" id="results"></div>
   <button id="more" onclick="loadMore()" style="display:none;margin:25px auto">Load More</button>
  </section>
@@ -99,16 +99,13 @@ footer{text-align:center;background:#173c30;color:#d9e8dc;padding:25px;margin-to
 const API = "";
 let cursor = null;
 
-function token(){
- return localStorage.getItem("food_token") || "demo-food-token";
-}
 function headers(){
- return {"Authorization":"Bearer "+token(),"Content-Type":"application/json"};
+ return {"Content-Type":"application/json"};
 }
 async function loadOutlets(){
  try{
-  const response=await fetch("/outlets",{headers:headers()});
-  if(!response.ok) throw new Error("Authentication failed. Check API token.");
+  const response=await fetch("/outlets");
+  if(!response.ok) throw new Error("Could not load outlets (HTTP "+response.status+").");
   const data=await response.json();
   ["outlet","newOutlet"].forEach(id=>{
    const el=document.getElementById(id);
@@ -144,8 +141,13 @@ async function searchFood(next=false){
  if(next && cursor)params.set("cursor",cursor);
  try{
   const response=await fetch("/search?"+params.toString(),{headers:headers()});
-  const data=await response.json();
-  if(!response.ok)throw new Error(JSON.stringify(data.error||data));
+  let data;
+  try { data=await response.json(); }
+  catch { throw new Error("Server returned an invalid response (HTTP "+response.status+")."); }
+  if(!response.ok){
+   const detail=data.error||data.detail||data;
+   throw new Error(typeof detail==="string"?detail:JSON.stringify(detail));
+  }
   cursor=data.next_cursor;
   document.getElementById("message").textContent=
    data.count+" menu items found.";
@@ -188,7 +190,7 @@ async function addItem(){
   const key="foodfinder-"+crypto.randomUUID();
   const response=await fetch("/menu-items",{
    method:"POST",
-   headers:{...headers(),"Idempotency-Key":key},
+   headers:{...headers(),"Authorization":"Bearer "+(localStorage.getItem("food_token")||"demo-food-token"),"Idempotency-Key":key},
    body:JSON.stringify(body)
   });
   const data=await response.json();
@@ -201,6 +203,7 @@ document.getElementById("query").addEventListener("keydown",e=>{
  if(e.key==="Enter")searchFood();
 });
 loadOutlets();
+searchFood();
 </script>
 </body>
 </html>
