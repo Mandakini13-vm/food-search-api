@@ -3,6 +3,7 @@ import os
 import json
 import base64
 import sqlite3
+import re
 from typing import Optional
 
 from fastapi import (
@@ -179,6 +180,20 @@ def search_menu(
         params = []
 
         if q:
+            # Treat user input as plain words, not raw FTS5 syntax.
+            # This prevents punctuation/quotes from causing MATCH syntax errors.
+            terms = re.findall(r"[\\w]+", q, flags=re.UNICODE)
+            if not terms:
+                return {
+                    "count": 0,
+                    "limit": limit,
+                    "next_cursor": None,
+                    "results": []
+                }
+            fts_query = " AND ".join(
+                '"' + term.replace('"', '""') + '"*'
+                for term in terms
+            )
             conditions.append(
                 """
                 m.id IN (
@@ -188,7 +203,7 @@ def search_menu(
                 )
                 """
             )
-            params.append(q)
+            params.append(fts_query)
 
         if outlet_id is not None:
             conditions.append("m.outlet_id=?")
