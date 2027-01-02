@@ -104,19 +104,28 @@ def init_db():
     ).fetchone()[0]
 
     if item_count == 0:
+        outlet_ids = [
+            row[0] for row in conn.execute(
+                "SELECT id FROM outlets ORDER BY id LIMIT 12"
+            )
+        ]
+        dishes = [
+            ("Paneer Butter Masala", "Creamy tomato gravy with paneer", "Indian", 22000, 1),
+            ("Veg Biryani", "Fragrant rice with vegetables and spices", "Rice", 18000, 1),
+            ("Chicken Biryani", "Traditional chicken rice with spices", "Rice", 26000, 0),
+            ("Masala Dosa", "Crispy dosa with potato filling", "South Indian", 12000, 1),
+            ("Margherita Pizza", "Classic pizza with cheese and tomato", "Pizza", 25000, 1),
+            ("Veg Hakka Noodles", "Stir fried noodles with vegetables", "Chinese", 16000, 1),
+            ("Chicken Burger", "Grilled chicken burger with sauce", "Fast Food", 19000, 0),
+            ("Dal Makhani", "Slow cooked black lentils", "Indian", 17000, 1),
+            ("Farmhouse Pizza", "Pizza topped with fresh vegetables", "Pizza", 29000, 1),
+            ("Chole Bhature", "Spiced chickpeas with fried bread", "North Indian", 15000, 1),
+            ("Veg Fried Rice", "Rice tossed with vegetables", "Chinese", 14000, 1),
+            ("Chicken Tikka", "Grilled chicken with Indian spices", "Indian", 24000, 0),
+        ]
         sample_items = [
-            (1, "Paneer Butter Masala", "Creamy tomato gravy with paneer", "Indian", 22000, 1),
-            (2, "Veg Biryani", "Fragrant rice with vegetables and spices", "Rice", 18000, 1),
-            (3, "Chicken Biryani", "Traditional chicken rice with spices", "Rice", 26000, 0),
-            (4, "Masala Dosa", "Crispy dosa with potato filling", "South Indian", 12000, 1),
-            (5, "Margherita Pizza", "Classic pizza with cheese and tomato", "Pizza", 25000, 1),
-            (6, "Veg Hakka Noodles", "Stir fried noodles with vegetables", "Chinese", 16000, 1),
-            (7, "Chicken Burger", "Grilled chicken burger with sauce", "Fast Food", 19000, 0),
-            (8, "Dal Makhani", "Slow cooked black lentils", "Indian", 17000, 1),
-            (9, "Farmhouse Pizza", "Pizza topped with fresh vegetables", "Pizza", 29000, 1),
-            (10, "Chole Bhature", "Spiced chickpeas with fried bread", "North Indian", 15000, 1),
-            (11, "Veg Fried Rice", "Rice tossed with vegetables", "Chinese", 14000, 1),
-            (12, "Chicken Tikka", "Grilled chicken with Indian spices", "Indian", 24000, 0),
+            (outlet_ids[index], *dish)
+            for index, dish in enumerate(dishes)
         ]
         conn.executemany(
             """
