@@ -99,7 +99,7 @@ def health():
 
 
 @app.get("/outlets")
-def list_outlets(user=Depends(authenticate)):
+def list_outlets():
     conn = get_connection()
 
     try:
@@ -131,8 +131,7 @@ def search_menu(
     max_price: Optional[int] = Query(default=None, ge=0),
     sort: str = Query(default="id_asc"),
     limit: int = Query(default=20, ge=1, le=100),
-    cursor: Optional[str] = None,
-    user=Depends(authenticate)
+    cursor: Optional[str] = None
 ):
     if (
         min_price is not None
