@@ -266,3 +266,22 @@ def test_invalid_outlet(client):
     )
 
     assert response.status_code == 404
+
+
+
+def test_search_handles_punctuation_without_fts_error(client):
+    response = client.get("/search?q=Paneer%20%26%20Tikka")
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+
+
+def test_search_handles_partial_words(client):
+    response = client.get("/search?q=pane")
+    assert response.status_code == 200
+    assert response.json()["count"] == 3
+
+
+def test_homepage_serves_search_ui(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "searchFood()" in response.text
